@@ -1,0 +1,50 @@
+<h2>Ask the assistant</h2>
+<a routerLink="/customers">Back to customers</a>
+
+<p class="hint">
+  I can answer three kinds of question: how many active customers there are, finding customers
+  by first or last name, and looking up a customer by ID. Each question is answered on its own.
+</p>
+
+<form novalidate (submit)="ask(); $event.preventDefault()">
+  <div>
+    <label for="question">Your question</label>
+    <textarea
+      id="question"
+      rows="3"
+      placeholder="For example: How many active customers do we have?"
+      [formField]="questionForm.question"
+    ></textarea>
+
+    <p class="counter">{{ questionLength() }} / {{ maxQuestionLength }}</p>
+
+    @if (questionForm.question().touched() && questionLength() > maxQuestionLength) {
+      <p class="error">Questions can be at most {{ maxQuestionLength }} characters.</p>
+    } @else if (questionForm.question().touched() && !canSubmit() && !isLoading()) {
+      <p class="error">Please enter a question.</p>
+    }
+  </div>
+
+  <button type="submit" [disabled]="!canSubmit()">
+    @if (isLoading()) {
+      Thinking...
+    } @else {
+      Ask
+    }
+  </button>
+</form>
+
+@if (isLoading()) {
+  <p class="loading" role="status">Looking that up...</p>
+}
+
+@if (errorMessage()) {
+  <p class="error" role="alert">{{ errorMessage() }}</p>
+}
+
+@for (exchange of exchanges(); track $index) {
+  <div class="exchange">
+    <p class="question"><strong>You:</strong> {{ exchange.question }}</p>
+    <p class="answer"><strong>Assistant:</strong> {{ exchange.answer }}</p>
+  </div>
+}

@@ -41,6 +41,9 @@ builder.Services.AddJwtAuthentication(builder.Configuration);
 //CORS
 builder.Services.AddFrontendCors(builder.Configuration);
 
+//AI Customer Assistant (IChatClient pipeline; provider chosen in configuration)
+builder.Services.AddAiAssistant(builder.Configuration, builder.Environment);
+
 var app = builder.Build();
 
 //Cath unhandled exceptions from later middleware/endpoints
@@ -68,6 +71,9 @@ app.UseCors(CorsExtensions.FrontendCorsPolicy);
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+//Rate limiting for the AI Customer Assistant (after auth, so limits are per signed-in user)
+app.UseRateLimiter();
 
 app.MapControllers();
 

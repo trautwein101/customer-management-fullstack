@@ -1,0 +1,22 @@
+textarea {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+}
+
+.hint,
+.counter {
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.error {
+  color: #b00020;
+}
+
+.exchange {
+  max-width: 40rem;
+  margin-top: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid #ccc;
+}
