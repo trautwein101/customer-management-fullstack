@@ -4,6 +4,7 @@ import { CustomerCreate } from './features/customers/customer-create/customer-cr
 import { CustomerEdit } from './features/customers/customer-edit/customer-edit';
 import { Login } from './features/auth/login/login';
 import { authGuard } from './core/auth/guards/auth.guard';
+import { Assistant } from './features/assistant/assistant';
 
 export const routes: Routes = [
     {
@@ -28,6 +29,11 @@ export const routes: Routes = [
     {
         path: 'customers/:id/edit',
         component: CustomerEdit,
+        canActivate: [authGuard]
+    },
+    {
+        path: 'assistant',
+        component: Assistant,
         canActivate: [authGuard]
     }
 ];

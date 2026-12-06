@@ -36,6 +36,33 @@ namespace CustomerManagement.Api.Repositories
         }
 
 
+        public async Task<int> CountActiveAsync(CancellationToken cancellationToken)
+        {
+            // Translates to SELECT COUNT(*) ... WHERE "IsActive"; no rows are loaded
+            return await _context.Customers
+                            .AsNoTracking()
+                            .Where(c => c.IsActive)
+                            .CountAsync(cancellationToken);
+        }
+
+        public async Task<List<Customer>> SearchActiveByNameAsync(string term, int take, CancellationToken cancellationToken)
+        {
+            // research.md R4: EF Core turns the term into a SQL parameter (no injection risk),
+            // and ToLower().Contains() translates on PostgreSQL and SQL Server alike.
+            var lowerTerm = term.ToLower();
+
+            return await _context.Customers
+                            .AsNoTracking()
+                            .Where(c => c.IsActive &&
+                                        (c.FirstName.ToLower().Contains(lowerTerm) ||
+                                         c.LastName.ToLower().Contains(lowerTerm)))
+                            .OrderBy(c => c.LastName)
+                            .ThenBy(c => c.FirstName)
+                            .Take(take)
+                            .ToListAsync(cancellationToken);
+        }
+
+
         public async Task<Customer> AddAsync(Customer customer)
         {
             
