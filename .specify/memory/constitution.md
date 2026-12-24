@@ -1,3 +1,10 @@
+<!--
+Sync Impact Report
+- Version: 1.0.0 → 1.1.0 (MINOR: workflow guidance expanded)
+- Modified: Development Workflow & Quality Gates (BMad is the primary workflow; Spec Kit is optional)
+- Principles I–IX: unchanged
+- Templates: no updates needed
+-->
 # Customer Management Fullstack Constitution
 
 ## Core Principles
@@ -221,9 +228,10 @@ part of it.
 - Commits SHOULD follow Conventional Commits (`feat(angular): …`, `feat(react): …`,
   `feat(data): …`, `fix: …`, `docs: …`).
 - The human maintainer reviews, commits, pushes and merges (Principle VII).
-- Larger features SHOULD follow the Spec Kit flow: specify → clarify (as needed) → plan → tasks →
-  implement, with one increment at a time (Principles VI and IX). Every plan MUST pass the
-  Constitution Check against Principles I–IX.
+- Larger features SHOULD be planned with BMad, the primary workflow, before they are built. Spec Kit
+  (specify → clarify → plan → tasks → implement) MAY be used instead when the maintainer chooses it.
+  A feature MUST NOT be planned in both. Either way, work goes one increment at a time (Principles VI
+  and IX), and every plan MUST be checked against Principles I–IX.
 - Pull request gates:
   - all affected builds and tests pass (Principle V);
   - the diff is scoped to its stated purpose (Principle VI);
@@ -247,4 +255,4 @@ part of it.
   Principles I–IX. Any deviation MUST be justified in the plan's Complexity Tracking section
   and approved by the maintainer.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 1.1.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-24
