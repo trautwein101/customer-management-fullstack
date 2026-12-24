@@ -90,5 +90,28 @@ namespace CustomerManagement.Api.Repositories
         }
 
 
+        public async Task<List<Customer>> GetInactiveAsync()
+        {
+            return await _context.Customers
+                            .AsNoTracking()
+                            .Where(c => !c.IsActive)
+                            .OrderBy(c => c.LastName)
+                            .ThenBy(c => c.FirstName)
+                            .ToListAsync();
+        }
+
+
+        public async Task<bool> SetActiveAsync(int id, bool isActive)
+        {
+            // One UPDATE of one column, with no entity loaded first, so it cannot
+            // overwrite other fields with stale values
+            var rowsUpdated = await _context.Customers
+                            .Where(c => c.Id == id)
+                            .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsActive, isActive));
+
+            return rowsUpdated > 0;
+        }
+
+
     }
 }

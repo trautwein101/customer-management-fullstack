@@ -10,6 +10,11 @@ namespace CustomerManagement.Api.Repositories.Interfaces
         Task UpdateAsync(Customer customer);
         Task DeleteAsync(Customer customer);
 
+        Task<List<Customer>> GetInactiveAsync();
+
+        // Updates only IsActive. Returns false when no customer has that ID.
+        Task<bool> SetActiveAsync(int id, bool isActive);
+
         // AI Customer Assistant (read-only): counted in the database, not by loading rows
         Task<int> CountActiveAsync(CancellationToken cancellationToken);
 

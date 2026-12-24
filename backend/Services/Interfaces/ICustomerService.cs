@@ -14,5 +14,9 @@ namespace CustomerManagement.Api.Services.Interfaces
 
         Task DeleteAsync(int id);
 
+        Task<List<Customer>> GetInactiveAsync();
+
+        Task ReactivateAsync(int id);
+
     }
 }

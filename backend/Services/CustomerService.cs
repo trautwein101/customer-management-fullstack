@@ -82,5 +82,25 @@ namespace CustomerManagement.Api.Services
             _logger.LogInformation("Customer {CustomerId} delete successfuly", id);
         }
 
+        public async Task<List<Customer>> GetInactiveAsync()
+        {
+            return await _customerRepository.GetInactiveAsync();
+        }
+
+        public async Task ReactivateAsync(int id)
+        {
+            // An already active customer also counts as success, so repeat requests are harmless
+            var found = await _customerRepository.SetActiveAsync(id, true);
+
+            if (!found)
+            {
+                _logger.LogWarning("Customer {CustomerId} was not found", id);
+
+                throw new KeyNotFoundException($"Customer with ID {id} was not found.");
+            }
+
+            _logger.LogInformation("Customer {CustomerId} is active after a reactivate request", id);
+        }
+
     }
 }
