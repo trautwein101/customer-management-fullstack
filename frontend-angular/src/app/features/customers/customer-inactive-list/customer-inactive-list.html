@@ -1,0 +1,45 @@
+<h2>Inactive Customers</h2>
+<a routerLink="/customers">Back</a>
+
+@if (reactivateError()) {
+  <p class="error">{{ reactivateError() }}</p>
+}
+
+@if (isLoading()) {
+  <p>Loading inactive customers...</p>
+} @else if (loadError()) {
+  <p class="error">{{ loadError() }}</p>
+} @else if (customers().length === 0) {
+  <p>No inactive customers found.</p>
+} @else {
+  <table>
+    <thead>
+      <tr>
+        <th>First Name</th>
+        <th>Last Name</th>
+        <th>Email</th>
+        <th>Phone</th>
+        <th>&nbsp;</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (customer of customers(); track customer.id) {
+        <tr>
+          <td>{{ customer.firstName }}</td>
+          <td>{{ customer.lastName }}</td>
+          <td>{{ customer.email }}</td>
+          <td>{{ customer.phoneNumber ?? '-' }}</td>
+          <td>
+            <button
+              type="button"
+              [disabled]="isReactivating()"
+              (click)="reactivateCustomer(customer.id)"
+            >
+              Reactivate
+            </button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

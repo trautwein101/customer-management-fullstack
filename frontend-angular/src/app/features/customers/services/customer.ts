@@ -34,5 +34,13 @@ export class CustomerService{
         return this.http.delete<void>(`${this.apiUrl}/${id}`);
     }
 
+    getInactiveCustomers(): Observable<Customer[]> {
+        return this.http.get<Customer[]>(`${this.apiUrl}/inactive`);
+    }
+
+    reactivateCustomer(id: number): Observable<void> {
+        return this.http.post<void>(`${this.apiUrl}/${id}/reactivate`, null);
+    }
+
 
 }
