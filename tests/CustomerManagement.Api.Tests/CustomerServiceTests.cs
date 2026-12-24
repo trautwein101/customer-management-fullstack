@@ -67,6 +67,81 @@ namespace CustomerManagement.Api.Tests
         }
 
 
+        [Fact]
+        public async Task GetInactiveAsync_InactiveCustomersExist_ReturnsThemInRepositoryOrder()
+        {
+            //Arrange
+            var mockRepository = new Mock<ICustomerRepository>(MockBehavior.Strict);
+            var mockLogger = new Mock<ILogger<CustomerService>>();
+
+            mockRepository
+                .Setup(r => r.GetInactiveAsync())
+                .ReturnsAsync(
+                [
+                    new Customer { Id = 7, LastName = "Grant", IsActive = false },
+                    new Customer { Id = 3, LastName = "Lopez", IsActive = false }
+                ]);
+
+            var service = new CustomerService(
+                                mockRepository.Object,
+                                mockLogger.Object);
+
+            //Act
+            var result = await service.GetInactiveAsync();
+
+            //Assert
+            Assert.Equal([7, 3], result.Select(c => c.Id));
+
+        }
+
+
+        [Fact]
+        public async Task ReactivateAsync_CustomerExists_OnlySetsActiveStatus()
+        {
+            //Arrange
+            // Strict: any repository call other than SetActiveAsync(7, true) fails the test
+            var mockRepository = new Mock<ICustomerRepository>(MockBehavior.Strict);
+            var mockLogger = new Mock<ILogger<CustomerService>>();
+
+            mockRepository
+                .Setup(r => r.SetActiveAsync(7, true))
+                .ReturnsAsync(true);
+
+            var service = new CustomerService(
+                                mockRepository.Object,
+                                mockLogger.Object);
+
+            //Act
+            await service.ReactivateAsync(7);
+
+            //Assert
+            mockRepository.Verify(r => r.SetActiveAsync(7, true), Times.Once);
+
+        }
+
+
+        [Fact]
+        public async Task ReactivateAsync_CustomerNotFound_ThrowsKeyNotFoundException()
+        {
+            //Arrange
+            var mockRepository = new Mock<ICustomerRepository>();
+            var mockLogger = new Mock<ILogger<CustomerService>>();
+
+            mockRepository
+                .Setup(r => r.SetActiveAsync(999, true))
+                .ReturnsAsync(false);
+
+            var service = new CustomerService(
+                                mockRepository.Object,
+                                mockLogger.Object);
+
+            //Act & Assert
+            await Assert.ThrowsAsync<KeyNotFoundException>(
+                () => service.ReactivateAsync(999));
+
+        }
+
+
 
     }
 }

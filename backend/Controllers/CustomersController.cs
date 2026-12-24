@@ -98,6 +98,32 @@ namespace CustomerManagement.Api.Controllers
         }
 
 
+        [HttpGet("inactive")]
+        public async Task<ActionResult<List<CustomerDto>>> GetInactiveAsync()
+        {
+
+            var customers = await _customerService.GetInactiveAsync();
+
+            var customerDtos = customers
+                                .Select(c => CustomerMapper.ToDto(c))
+                                .ToList();
+
+            return Ok(customerDtos);
+
+        }
+
+
+        [HttpPost("{id:int}/reactivate")]
+        public async Task<IActionResult> ReactivateAsync(int id)
+        {
+
+            await _customerService.ReactivateAsync(id);
+
+            return NoContent();
+
+        }
+
+
 
 
     }
