@@ -1,9 +1,38 @@
 <h2>Customers</h2>
+<div class="customer-summary">
+    <p>Total Customers: {{ totalCustomers() }}</p>
+    <p>Active Customers: {{ activeCustomers() }}</p>
+    <p>Inactive Customers: {{ inactiveCustomers() }}</p> 
+</div>
+
 <a routerLink="/customers/create">Add Customer</a>
 &nbsp;&nbsp;
 <a routerLink="/customers/inactive">Inactive customers</a>
 &nbsp;&nbsp;
 <a routerLink="/assistant">Ask the assistant</a>
+<p>&nbsp;</p>
+
+<!-- <div class="search-container">
+    <label for="customerSearch">Search customers:</label>
+
+    <input
+        id="customerSearch"
+        type="text"
+        [formControl]="searchControl"
+        placeholder="Enter first or last name..."
+        />
+</div> -->
+
+<div class="search-container">
+    <label for="customerSearch">Search customers:</label>
+
+    <input
+        id="customerSearch"
+        type="text"
+        [formField]="searchForm.term"
+        placeholder="Enter first or last name..."
+        />
+</div>
 
 @if (isLoading()) {
     <p>Loading customers...</p>

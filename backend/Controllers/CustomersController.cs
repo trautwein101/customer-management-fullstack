@@ -35,6 +35,7 @@ namespace CustomerManagement.Api.Controllers
 
         }
 
+
         [HttpGet("{id:int}")]
         [ActionName(nameof(GetByIdAsync))]
         public async Task<ActionResult<CustomerDto>> GetByIdAsync(int id)
@@ -51,6 +52,46 @@ namespace CustomerManagement.Api.Controllers
             return Ok(customerDto);
 
         }
+
+
+        [HttpGet("inactive")]
+        public async Task<ActionResult<List<CustomerDto>>> GetInactiveAsync()
+        {
+
+            var customers = await _customerService.GetInactiveAsync();
+
+            var customerDtos = customers
+                                .Select(c => CustomerMapper.ToDto(c))
+                                .ToList();
+
+            return Ok(customerDtos);
+
+        }
+
+
+        [HttpGet("search")]
+        public async Task<ActionResult<List<CustomerDto>>> Search([FromQuery] string term, CancellationToken cancellationToken, [FromQuery] int take = 50)
+        {
+            if (string.IsNullOrWhiteSpace(term))
+            {
+                return BadRequest("A search term is required.");
+            }
+
+            if (take < 1 || take > 100)
+            {
+                return BadRequest("Take must be between 1 and 100.");
+            }
+
+            var customers = await _customerService.SearchActiveByNameAsync(term.Trim(), take, cancellationToken);
+
+            var customerDtos = customers
+                                .Select(c => CustomerMapper.ToDto(c))
+                                .ToList();
+
+            return Ok(customerDtos);
+
+        }
+
 
         [HttpPost]
         public async Task<ActionResult<CustomerDto>> AddAsync([FromBody] CreateCustomerDto dto)
@@ -87,32 +128,6 @@ namespace CustomerManagement.Api.Controllers
         }
 
 
-        [HttpDelete("{id:int}")]
-        public async Task<IActionResult> DeleteAsync(int id)
-        {
-
-            await _customerService.DeleteAsync(id);
-
-            return NoContent();
-
-        }
-
-
-        [HttpGet("inactive")]
-        public async Task<ActionResult<List<CustomerDto>>> GetInactiveAsync()
-        {
-
-            var customers = await _customerService.GetInactiveAsync();
-
-            var customerDtos = customers
-                                .Select(c => CustomerMapper.ToDto(c))
-                                .ToList();
-
-            return Ok(customerDtos);
-
-        }
-
-
         [HttpPost("{id:int}/reactivate")]
         public async Task<IActionResult> ReactivateAsync(int id)
         {
@@ -124,6 +139,15 @@ namespace CustomerManagement.Api.Controllers
         }
 
 
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> DeleteAsync(int id)
+        {
+
+            await _customerService.DeleteAsync(id);
+
+            return NoContent();
+
+        }
 
 
     }

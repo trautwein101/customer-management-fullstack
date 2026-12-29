@@ -102,5 +102,14 @@ namespace CustomerManagement.Api.Services
             _logger.LogInformation("Customer {CustomerId} is active after a reactivate request", id);
         }
 
+
+        public async Task<List<Customer>> SearchActiveByNameAsync(
+                    string term,
+                    int take,
+                    CancellationToken cancellationToken)
+        {
+            return await _customerRepository.SearchActiveByNameAsync(term, take, cancellationToken);                            
+        }
+
     }
 }

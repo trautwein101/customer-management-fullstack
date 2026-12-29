@@ -18,5 +18,10 @@ namespace CustomerManagement.Api.Services.Interfaces
 
         Task ReactivateAsync(int id);
 
+        Task<List<Customer>> SearchActiveByNameAsync(
+            string term,
+            int take,
+            CancellationToken cancellation);
+
     }
 }

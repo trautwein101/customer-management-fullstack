@@ -1,5 +1,5 @@
 import { inject, Injectable } from "@angular/core";
-import { HttpClient } from "@angular/common/http";
+import { HttpClient, HttpParams } from "@angular/common/http";
 import { Observable } from "rxjs";
 
 import { Customer, CreateCustomerRequest, UpdateCustomerRequest } from "../models/customer.model";
@@ -40,6 +40,17 @@ export class CustomerService{
 
     reactivateCustomer(id: number): Observable<void> {
         return this.http.post<void>(`${this.apiUrl}/${id}/reactivate`, null);
+    }
+
+    searchCustomers(term: string, take: number = 50): Observable<Customer[]>{
+        const params = new HttpParams()
+            .set('term', term)
+            .set('take', take.toString());
+
+            return this.http.get<Customer[]>(
+                `${this.apiUrl}/search`,
+                { params }
+            );
     }
 
 
