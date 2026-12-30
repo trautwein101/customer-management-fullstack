@@ -1,5 +1,5 @@
 import { Component, input, output, signal, effect, computed } from '@angular/core';
-import { form, FormField, required, email } from '@angular/forms/signals';
+import { form, FormField, required, email, minLength, maxLength } from '@angular/forms/signals';
 import { Customer, UpdateCustomerRequest } from '../models/customer.model';
 
 @Component({
@@ -45,7 +45,9 @@ export class CustomerForm {
 
   customerForm = form(this.customerModel, (path) => {
     required(path.firstName);
+    maxLength(path.firstName, 100);
     required(path.lastName);
+    maxLength(path.lastName, 100);
     required(path.email);
     email(path.email);
   });
