@@ -27,6 +27,34 @@ export class AuthService {
         return sessionStorage.getItem('authToken');
     }
 
+    isAuthenticated() : Boolean {
+        const token = this.getToken();
+
+        if(!token){
+            return false;
+        }
+
+        try {
+            const base64 = token.split('.')[1]
+                .replace(/-/g, '+')
+                .replace(/_/g, '/');
+
+            const payload = JSON.parse(atob(base64));
+
+            const currentTime = Math.floor(Date.now() / 1000);
+
+            return typeof payload.exp === 'number' &&
+                    payload.exp > currentTime;
+
+        }catch{
+            return false;
+        }
+
+
+    }
+
+
+
     logout(): void {
         sessionStorage.removeItem('authToken');
     }

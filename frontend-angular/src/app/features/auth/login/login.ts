@@ -16,8 +16,8 @@ export class Login {
   private readonly router = inject(Router);
 
   loginModel = signal({
-    username: '',
-    password: ''
+    username: 'demo',
+    password: 'password'
   });
 
   loginForm = form(this.loginModel);
