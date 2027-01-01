@@ -5,8 +5,8 @@ using CustomerManagement.Api.Services;
 using CustomerManagement.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using CustomerManagement.Api.Middleware;
-using CustomerManagement.Api.Auth;
 using CustomerManagement.Api.Extensions;
+using CustomerManagement.Api.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,13 +21,13 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 });
 
-
-builder.Services.AddSingleton<DemoUserStore>();
-
-
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+
 builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ITokenService, TokenService>();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -36,6 +36,14 @@ builder.Services.AddProblemDetails();
 builder.Services.AddOpenApiWithJwt();
 
 //Authentication & Authorization
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+    .ValidateDataAnnotations()
+    .Validate(
+        options => System.Text.Encoding.UTF8.GetByteCount(options.Key) >= 32,
+        "JWT signing key must be at least 32 bytes.")
+    .ValidateOnStart();
+
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
 //CORS
@@ -45,6 +53,19 @@ builder.Services.AddFrontendCors(builder.Configuration);
 builder.Services.AddAiAssistant(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
+
+//Seed development database
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+
+    var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+    await DatabaseSeeder.SeedAsync(
+        context,
+        app.Configuration);
+}
+
 
 //Cath unhandled exceptions from later middleware/endpoints
 app.UseExceptionHandler();
