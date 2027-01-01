@@ -1,100 +1,220 @@
-﻿using System.Diagnostics.Metrics;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
-using CustomerManagement.Api.Auth;
+﻿using CustomerManagement.Api.Auth;
 using CustomerManagement.Api.DTOs;
+using CustomerManagement.Api.Models;
+using CustomerManagement.Api.Options;
+using CustomerManagement.Api.Repositories.Interfaces;
 using CustomerManagement.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.IdentityModel.Tokens;
+using Microsoft.Extensions.Options;
+using Microsoft.EntityFrameworkCore;
 
 namespace CustomerManagement.Api.Services
 {
     public class AuthService : IAuthService
     {
+        private readonly IUserRepository _userRepository;
+        private readonly ITokenService _tokenService;
+        private readonly IRefreshTokenRepository _refreshTokenRepository;
+        private readonly JwtOptions _jwtOptions;
 
-        public readonly DemoUserStore _userStore;
-        private readonly IConfiguration _configuration;
-        private readonly PasswordHasher<DemoUser> _passwordHasher = new();
-
+        private readonly PasswordHasher<User> _passwordHasher = new();
 
         public AuthService(
-            DemoUserStore userStore,
-            IConfiguration configuration)
+            IUserRepository userRepository,
+            ITokenService tokenService,
+            IRefreshTokenRepository refreshTokenRepository,
+            IOptions<JwtOptions> jwtOptions)
         {
-            _userStore = userStore;
-            _configuration = configuration;
+            _userRepository = userRepository;
+            _tokenService = tokenService;
+            _refreshTokenRepository = refreshTokenRepository;
+            _jwtOptions = jwtOptions.Value;
         }
 
-
-        public LoginResponseDto? Login(LoginDto loginDto)
+        public async Task<AuthenticationResult?> LoginAsync(
+            LoginDto loginDto,
+            CancellationToken cancellationToken = default)
         {
-            //1. Find the user
-            var user = _userStore.FindByUsername(loginDto.Username);
+            var user = await _userRepository.GetByUsernameAsync(
+                loginDto.Username,
+                cancellationToken);
 
-            if (user == null)
+            if (user == null || !user.IsActive)
+            {
                 return null;
+            }
 
-            //2. Verify the submitted password
             var result = _passwordHasher.VerifyHashedPassword(
                 user,
                 user.PasswordHash,
                 loginDto.Password);
 
             if (result == PasswordVerificationResult.Failed)
+            {
                 return null;
+            }
 
-            //3. Read the JWT configuration
-            var key = _configuration["Jwt:Key"]
-                ?? throw new InvalidOperationException("JWT key is missing.");
+            var accessToken =
+                _tokenService.GenerateAccessToken(user);
 
-            var issuer = _configuration["Jwt:Issuer"]
-                ?? throw new InvalidOperationException("JWT issuer is missing.");
+            var rawRefreshToken =
+                _tokenService.GenerateRefreshToken();
 
-            var audience = _configuration["Jwt:Audience"]
-                ?? throw new InvalidOperationException("JWT audience is missing.");
+            var refreshTokenHash =
+                _tokenService.HashRefreshToken(rawRefreshToken);
 
-            //4. Create the signing credentials
-            var securityKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(key));
+            var now = DateTime.UtcNow;
 
-            var credentials = new SigningCredentials(
-                securityKey,
-                SecurityAlgorithms.HmacSha256);
-
-            //5. Create the claims
-            var claims = new List<Claim>
+            var refreshToken = new RefreshToken
             {
-                new Claim(JwtRegisteredClaimNames.Sub, user.Username),
-                new Claim(ClaimTypes.Name, user.Username),
-                new Claim(ClaimTypes.Role, user.Role),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
-
+                UserId = user.Id,
+                TokenHash = refreshTokenHash,
+                TokenFamilyId = Guid.NewGuid(),
+                CreatedAt = now,
+                ExpiresAt = now.AddDays(
+                    _jwtOptions.RefreshTokenExpirationDays)
             };
 
+            _refreshTokenRepository.Add(refreshToken);
 
-            //6. Generate JWT
-            var expiresAt = DateTime.UtcNow.AddMinutes(60);
+            await _refreshTokenRepository.SaveChangesAsync(
+                cancellationToken);
 
-            var token = new JwtSecurityToken(
-                issuer: issuer,
-                audience: audience,
-                claims: claims,
-                expires: expiresAt,
-                signingCredentials: credentials);
-
-
-            //7. Return the token
-            return new LoginResponseDto
-            {
-                AccessToken = new JwtSecurityTokenHandler()
-                    .WriteToken(token),
-                    ExpiresAt = expiresAt
-            };
-
-
-
+            return new AuthenticationResult(
+                accessToken,
+                rawRefreshToken,
+                refreshToken.ExpiresAt);
         }
+
+
+     public async Task<AuthenticationResult?> RefreshAsync(
+     string rawRefreshToken,
+     CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(rawRefreshToken))
+            {
+                return null;
+            }
+
+            var tokenHash =
+                _tokenService.HashRefreshToken(rawRefreshToken);
+
+            var existingToken =
+                await _refreshTokenRepository.GetByHashAsync(
+                    tokenHash,
+                    cancellationToken);
+
+            if (existingToken == null)
+            {
+                return null;
+            }
+
+            var now = DateTime.UtcNow;
+
+            // Detect reuse of a previously rotated token.
+            if (existingToken.RevokedAt.HasValue)
+            {
+                if (existingToken.ReplacedByTokenId.HasValue)
+                {
+                    await _refreshTokenRepository.RevokeFamilyAsync(
+                        existingToken.TokenFamilyId,
+                        now,
+                        cancellationToken);
+                }
+
+                return null;
+            }
+
+            // Reject expired tokens.
+            if (existingToken.ExpiresAt <= now)
+            {
+                return null;
+            }
+
+            // Reject inactive users.
+            if (!existingToken.User.IsActive)
+            {
+                return null;
+            }
+
+            var accessToken =
+                _tokenService.GenerateAccessToken(existingToken.User);
+
+            var newRawRefreshToken =
+                _tokenService.GenerateRefreshToken();
+
+            var newRefreshTokenHash =
+                _tokenService.HashRefreshToken(newRawRefreshToken);
+
+            var replacementToken = new RefreshToken
+            {
+                Id = Guid.NewGuid(),
+                UserId = existingToken.UserId,
+                TokenHash = newRefreshTokenHash,
+                TokenFamilyId = existingToken.TokenFamilyId,
+                CreatedAt = now,
+                ExpiresAt = now.AddDays(
+                    _jwtOptions.RefreshTokenExpirationDays)
+            };
+
+            existingToken.RevokedAt = now;
+            existingToken.ReplacedByTokenId = replacementToken.Id;
+
+            _refreshTokenRepository.Add(replacementToken);
+
+            try
+            {
+                await _refreshTokenRepository.SaveChangesAsync(
+                    cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                var tokenFamilyId = existingToken.TokenFamilyId;
+
+                _refreshTokenRepository.ClearTrackedChanges();
+
+                await _refreshTokenRepository.RevokeFamilyAsync(
+                    tokenFamilyId,
+                    DateTime.UtcNow,
+                    cancellationToken);
+
+                return null;
+            }
+
+            return new AuthenticationResult(
+                accessToken,
+                newRawRefreshToken,
+                replacementToken.ExpiresAt);
+        }
+
+
+        public async Task LogoutAsync(
+            string rawRefreshToken,
+            CancellationToken cancellationToken = default)
+                {
+                    if (string.IsNullOrWhiteSpace(rawRefreshToken))
+                    {
+                        return;
+                    }
+
+                    var tokenHash =
+                        _tokenService.HashRefreshToken(rawRefreshToken);
+
+                    var existingToken =
+                        await _refreshTokenRepository.GetByHashAsync(
+                            tokenHash,
+                            cancellationToken);
+
+                    if (existingToken == null)
+                    {
+                        return;
+                    }
+
+                    await _refreshTokenRepository.RevokeFamilyAsync(
+                        existingToken.TokenFamilyId,
+                        DateTime.UtcNow,
+                        cancellationToken);
+                }
 
 
     }
