@@ -33,6 +33,13 @@ namespace CustomerManagement.Api.Data.Configurations
 
             builder.Property(u => u.CreatedAt)
                 .IsRequired();
+
+            builder.HasOne(u => u.Tenant)
+                .WithMany()
+                .HasForeignKey(u => u.TenantId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasIndex(u => u.TenantId);
         }
     }
 }

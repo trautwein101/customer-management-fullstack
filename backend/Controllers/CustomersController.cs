@@ -131,22 +131,32 @@ namespace CustomerManagement.Api.Controllers
         [HttpPost("{id:int}/reactivate")]
         public async Task<IActionResult> ReactivateAsync(int id)
         {
+            try
+            {
+                await _customerService.ReactivateAsync(id);
 
-            await _customerService.ReactivateAsync(id);
-
-            return NoContent();
-
+                return NoContent();
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
         }
 
 
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteAsync(int id)
         {
+            try
+            {
+                await _customerService.DeleteAsync(id);
 
-            await _customerService.DeleteAsync(id);
-
-            return NoContent();
-
+                return NoContent();
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
         }
 
 

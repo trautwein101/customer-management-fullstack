@@ -14,9 +14,13 @@
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+        public Guid TenantId { get; set; }
+
         //Navigation Propery
         public ICollection<RefreshToken> RefreshTokens { get; set; }
                 = new List<RefreshToken>();
+
+        public Tenant Tenant { get; set; } = null!;
 
     }
 }

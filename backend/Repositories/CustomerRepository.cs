@@ -65,7 +65,12 @@ namespace CustomerManagement.Api.Repositories
 
         public async Task<Customer> AddAsync(Customer customer)
         {
-            
+            var tenantId = _context.CurrentTenantId
+                ?? throw new UnauthorizedAccessException(
+                    "A valid tenant identity is required.");
+
+            customer.TenantId = tenantId;
+
             _context.Customers.Add(customer);
 
             await _context.SaveChangesAsync();
@@ -76,7 +81,20 @@ namespace CustomerManagement.Api.Repositories
 
         public async Task UpdateAsync(Customer customer)
         {
-            _context.Customers.Update(customer);
+            var existingCustomer = await _context.Customers
+                .FirstOrDefaultAsync(c => c.Id == customer.Id);
+
+            if (existingCustomer == null)
+            {
+                throw new KeyNotFoundException(
+                    $"Customer with ID {customer.Id} was not found.");
+            }
+
+            existingCustomer.FirstName = customer.FirstName;
+            existingCustomer.LastName = customer.LastName;
+            existingCustomer.Email = customer.Email;
+            existingCustomer.PhoneNumber = customer.PhoneNumber;
+            existingCustomer.IsActive = customer.IsActive;
 
             await _context.SaveChangesAsync();
         }
@@ -84,7 +102,16 @@ namespace CustomerManagement.Api.Repositories
 
         public async Task DeleteAsync(Customer customer)
         {
-            _context.Customers.Remove(customer);
+            var existingCustomer = await _context.Customers
+                .FirstOrDefaultAsync(c => c.Id == customer.Id);
+
+            if (existingCustomer == null)
+            {
+                throw new KeyNotFoundException(
+                    $"Customer with ID {customer.Id} was not found.");
+            }
+
+            _context.Customers.Remove(existingCustomer);
 
             await _context.SaveChangesAsync();
         }

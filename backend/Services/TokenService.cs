@@ -45,6 +45,10 @@ namespace CustomerManagement.Api.Services
                     user.Role),
 
                 new Claim(
+                    CustomClaimTypes.TenantId,
+                    user.TenantId.ToString()),
+
+                new Claim(
                     JwtRegisteredClaimNames.Jti,
                     Guid.NewGuid().ToString())
             };
